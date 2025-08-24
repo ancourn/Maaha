@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "placework.fullname" . }}-tracker
+  labels:
+    app: {{ include "placework.fullname" . }}-tracker
+    chart: {{ include "placework.chart" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.tracker.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "placework.fullname" . }}-tracker
+      release: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "placework.fullname" . }}-tracker
+        release: {{ .Release.Name }}
+    spec:
+      serviceAccountName: {{ include "placework.serviceAccountName" . }}
+      containers:
+      - name: tracker
+        image: "{{ .Values.tracker.image.repository }}:{{ .Values.tracker.image.tag }}"
+        imagePullPolicy: {{ .Values.tracker.image.pullPolicy }}
+        ports:
+        - name: health
+          containerPort: 3001
+          protocol: TCP
+        env:
+          - name: NATS_URL
+            value: {{ .Values.tracker.nats.url | quote }}
+          - name: DB_HOST
+            value: {{ .Values.tracker.database.host | quote }}
+          - name: DB_PORT
+            value: {{ .Values.tracker.database.port | quote }}
+          - name: DB_USER
+            valueFrom:
+              secretKeyRef:
+                name: {{ include "placework.fullname" . }}-db-creds
+                key: username
+          - name: DB_PASS
+            valueFrom:
+              secretKeyRef:
+                name: {{ include "placework.fullname" . }}-db-creds
+                key: password
+          - name: DB_NAME
+            value: {{ .Values.tracker.database.name | quote }}
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: health
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: health
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        resources:
+          {{- toYaml .Values.tracker.resources | nindent 12 }}
+      {{- with .Values.tracker.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tracker.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tracker.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

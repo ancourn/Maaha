@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "placework.fullname" . }}-tracker
+  labels:
+    app: {{ include "placework.fullname" . }}-tracker
+    chart: {{ include "placework.chart" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  type: {{ .Values.tracker.service.type }}
+  ports:
+    - name: health
+      port: {{ .Values.tracker.service.port }}
+      targetPort: health
+      protocol: TCP
+  selector:
+    app: {{ include "placework.fullname" . }}-tracker
+    release: {{ .Release.Name }}

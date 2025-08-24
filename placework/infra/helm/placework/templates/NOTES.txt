@@ -1,0 +1,22 @@
+PlaceWork API has been deployed successfully!
+
+1. Get the application URL by running these commands:
+   export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app=placework-api" -o jsonpath='{.items[0].metadata.name}')
+   echo "Visit http://127.0.0.1:8080 to use your application"
+   kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 8080:80
+
+2. Check the deployment status:
+   kubectl get deployment placework-api -n {{ .Release.Namespace }}
+
+3. Check the pods:
+   kubectl get pods -l app=placework-api -n {{ .Release.Namespace }}
+
+4. Check the service:
+   kubectl get service placework-api -n {{ .Release.Namespace }}
+
+5. View the logs:
+   kubectl logs -l app=placework-api -n {{ .Release.Namespace }}
+
+6. Test the health endpoint:
+   kubectl port-forward svc/placework-api 8080:80 -n {{ .Release.Namespace }}
+   curl http://localhost:8080/health

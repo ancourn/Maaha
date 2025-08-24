@@ -1,0 +1,78 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "placework.fullname" . }}-scorer
+  labels:
+    app: {{ include "placework.fullname" . }}-scorer
+    chart: {{ include "placework.chart" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  schedule: "0 2 * * *"  # Daily at 2:00 AM
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: {{ include "placework.fullname" . }}-scorer
+            release: {{ .Release.Name }}
+        spec:
+          serviceAccountName: {{ include "placework.serviceAccountName" . }}
+          containers:
+          - name: scorer
+            image: "{{ .Values.scorer.image.repository }}:{{ .Values.scorer.image.tag }}"
+            imagePullPolicy: {{ .Values.scorer.image.pullPolicy }}
+            ports:
+            - containerPort: 3002
+              protocol: TCP
+            env:
+              - name: DB_HOST
+                value: {{ .Values.scorer.database.host | quote }}
+              - name: DB_PORT
+                value: {{ .Values.scorer.database.port | quote }}
+              - name: NATS_URL
+                value: {{ .Values.scorer.nats.url | quote }}
+              - name: DB_USER
+                valueFrom:
+                  secretKeyRef:
+                    name: {{ include "placework.fullname" . }}-db-creds
+                    key: username
+              - name: DB_PASS
+                valueFrom:
+                  secretKeyRef:
+                    name: {{ include "placework.fullname" . }}-db-creds
+                    key: password
+              - name: DB_NAME
+                value: {{ .Values.scorer.database.name | quote }}
+            livenessProbe:
+              httpGet:
+                path: /health
+                port: 3002
+              initialDelaySeconds: 60
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 3
+            readinessProbe:
+              httpGet:
+                path: /health
+                port: 3002
+              initialDelaySeconds: 30
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 3
+            resources:
+              {{- toYaml .Values.scorer.resources | nindent 14 }}
+          restartPolicy: OnFailure
+          {{- with .Values.scorer.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.scorer.affinity }}
+          affinity:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.scorer.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}

@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "name": "placework",
+  "version": "1.0.0",
+  "workspaces": [
+    "core/api",
+    "core/tracker",
+    "core/scorer",
+    "core/web"
+  ],
+  "scripts": {
+    "start:api": "cd core/api && yarn start",
+    "dev:api": "cd core/api && yarn dev",
+    "dev:web": "cd core/web && yarn dev"
+  }
+}
